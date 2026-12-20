@@ -17,6 +17,34 @@
         <h2>The best burgers and pizzas in town.</h2>
       </header>
       <main>
+        <div
+          class="beer-promo"
+          role="region"
+          aria-labelledby="beer-promo-title"
+        >
+          <div class="beer-promo-content">
+            <span class="beer-promo-tag">BEER SPECIAL</span>
+
+            <h2 id="beer-promo-title">
+              Buy 2 beers.<br />
+              <span>Get 1 FREE.</span>
+            </h2>
+
+            <p>Add 3 beers to your order. Only pay for 2.</p>
+          </div>
+
+          <div class="beer-promo-icon" aria-hidden="true">
+            🍺
+            <span>+1 FREE</span>
+          </div>
+        </div>
+        <div
+          id="order-feedback"
+          class="order-feedback"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></div>
         <div id="menu"></div>
         <div id="order"></div>
         <dialog id="payment-modal" aria-label="Payment">
@@ -31,17 +59,36 @@
 
           <form id="payment-form">
             <h1 class="pay-title">Enter card details</h1>
-            <input name="customerName" type="text" placeholder="Enter your name" required />
             <input
-              type="number"
-              placeholder="Enter card number"
-              maxlength="19"
+              name="customerName"
+              type="text"
+              placeholder="Enter your name"
               required
             />
             <input
-              type="number"
+              id="card-number"
+              name="cardNumber"
+              type="text"
+              inputmode="numeric"
+              autocomplete="cc-number"
+              pattern="[0-9]{14}"
+              minlength="14"
+              maxlength="14"
+              title="Enter exactly 14 digits"
+              placeholder="Enter card number"
+              required
+            />
+            <input
+              id="card-cvv"
+              name="cvv"
+              type="password"
+              inputmode="numeric"
+              autocomplete="cc-csc"
+              pattern="[0-9]{3}"
+              minlength="3"
+              maxlength="3"
+              title="Enter exactly 3 digits"
               placeholder="Enter CVV"
-              maxlength="4"
               required
             />
             <button type="submit" id="pay-btn" class="pay-btn">Pay</button>

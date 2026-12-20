@@ -18,6 +18,7 @@
         ingredients: ["grain, hops, yeast, water"],
         price: 12,
         emoji: "🍺",
-        id: 2
+        id: 2,
+        offer: "buy2get1",
     }
 ]

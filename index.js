@@ -23,38 +23,146 @@ document.addEventListener("click", function(e) {
     }
 })
 
-document.getElementById("payment-form")
-    .addEventListener("submit", function(e) {
-        e.preventDefault()
+const paymentForm = document.getElementById("payment-form")
 
-        const form = e.currentTarget
-        const nameInput = form.elements.namedItem("customerName")
-        const customerName = nameInput.value.trim()
+// إزالة الخطأ السابق عند تعديل الحقل
+paymentForm.addEventListener("input", function(e) {
+    if (e.target instanceof HTMLInputElement) {
+        e.target.setCustomValidity("")
+    }
+})
 
-        if (!customerName) {
-            nameInput.focus()
-            return
-        }
 
-        document.getElementById("payment-modal").close()
+paymentForm.addEventListener("submit", function(e) {
+    e.preventDefault()
 
-        orderArray.length = 0
-        form.reset()
+    const nameInput = paymentForm.elements.namedItem("customerName")
+    const cardInput = paymentForm.elements.namedItem("cardNumber")
+    const cvvInput = paymentForm.elements.namedItem("cvv")
 
-        const orderSection = document.getElementById("order")
+    const customerName = nameInput.value.trim()
 
-        orderSection.innerHTML = `
-            <h2 class="order-success" tabindex="-1"></h2>
-        `
+    nameInput.setCustomValidity(
+        customerName ? "" : "Enter your name."
+    )
 
-        const message = orderSection.querySelector(".order-success")
+    cardInput.setCustomValidity(
+        /^[0-9]{14}$/.test(cardInput.value)
+            ? ""
+            : "Card number must contain exactly 14 digits."
+    )
 
-        message.textContent =
-            `Thanks, ${customerName}! Your order is on it's way.`
+    cvvInput.setCustomValidity(
+        /^[0-9]{3}$/.test(cvvInput.value)
+            ? ""
+            : "CVV must contain exactly 3 digits."
+    )
 
-        message.focus()
+    if (!paymentForm.reportValidity()) return
+
+    paymentModal.close()
+    orderArray.length = 0
+    paymentForm.reset()
+
+    const orderSection = document.getElementById("order")
+
+    orderSection.innerHTML = `
+    <h2 class="order-success" tabindex="-1"></h2>
+
+    <div class="customer-review">
+        <h3>Rate your experience</h3>
+
+        <div class="review-stars"
+             role="group"
+             aria-label="Choose a rating">
+            ${[1, 2, 3, 4, 5].map(rating => `
+                <button
+                    type="button"
+                    class="rating-star"
+                    data-rating="${rating}"
+                    aria-label="Rate ${rating} out of 5"
+                    aria-pressed="false"
+                >☆</button>
+            `).join("")}
+        </div>
+
+        <p class="rating-feedback" role="status"></p>
+    </div>
+`
+
+    const message = orderSection.querySelector(".order-success")
+
+    message.textContent =
+        `Thanks, ${customerName}! Your order is on its way.`
+
+    message.focus()
+})
+
+
+document.addEventListener("click", function(e) {
+    if (!(e.target instanceof Element)) return
+
+    const star = e.target.closest(".rating-star")
+    if (!star) return
+
+    const rating = Number(star.dataset.rating)
+    const review = star.closest(".customer-review")
+
+    review.querySelectorAll(".rating-star").forEach(function(button) {
+        const value = Number(button.dataset.rating)
+        const filled = value <= rating
+
+        button.textContent = filled ? "★" : "☆"
+        button.classList.toggle("is-selected", filled)
+        button.setAttribute("aria-pressed", String(value === rating))
     })
 
+    review.querySelector(".rating-feedback").textContent =
+        `Your rating: ${rating}/5. Thank you!`
+})
+
+
+
+    function getFreeQuantity(item) {
+    if (item.offer !== "buy2get1") return 0
+
+    return Math.floor(item.quantity / 3)
+}
+
+function getItemTotal(item) {
+    const paidQuantity = item.quantity - getFreeQuantity(item)
+
+    return item.price * paidQuantity
+}
+
+
+let orderFeedbackTimer
+
+function showOrderFeedback(itemId) {
+    const item = orderArray.find(function(item) {
+        return String(item.id) === String(itemId)
+    })
+
+    if (!item) return
+
+    const feedback = document.getElementById("order-feedback")
+    if (!feedback) return
+
+    const price = getItemTotal(item).toFixed(2)
+    const freeQuantity = getFreeQuantity(item)
+
+    feedback.textContent =
+        `${item.name} added · Qty: ${item.quantity} · $${price}` +
+        (freeQuantity > 0 ? ` · ${freeQuantity} free` : "")
+
+    feedback.classList.add("is-visible")
+
+    clearTimeout(orderFeedbackTimer)
+
+    orderFeedbackTimer = setTimeout(function() {
+        feedback.classList.remove("is-visible")
+    }, 3000)
+}
 
 
 function addItemToOrder(itemId) {
@@ -79,6 +187,7 @@ function addItemToOrder(itemId) {
     }
 
     renderOrder()
+showOrderFeedback(menuItem.id)
 }
 
 
@@ -127,9 +236,9 @@ function renderOrder() {
               </div>
 
               
-                <p class="order-item-price">
-                    $${(item.price * item.quantity).toFixed(2)}
-                </p>
+               <p class="order-item-price">
+    $${getItemTotal(item).toFixed(2)}
+</p>
                
                 
             </div>
@@ -137,8 +246,8 @@ function renderOrder() {
     }).join("")
 
     const totalPrice = orderArray.reduce(function(total, item) {
-        return total + item.price * item.quantity
-    }, 0)
+    return total + getItemTotal(item)
+}, 0)
 
     document.getElementById("order").innerHTML = `
         <div class="order-container">
